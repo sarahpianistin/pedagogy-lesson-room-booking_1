@@ -1,0 +1,569 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>레슨실 예약 · 피아노 교수법 실습</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --surface:#fff;--surface2:#f7f6f2;--border:rgba(0,0,0,0.1);
+    --text:#1a1208;--text2:#6b6355;--radius:12px;
+    --gold:#b8963e;--gold2:#d4af60;--gold-light:#f0e4c2;--ebony:#1a1208;
+  }
+  body{font-family:'Noto Sans KR',sans-serif;background:#f3f0e8;min-height:100vh;color:var(--text);}
+  .wrap{max-width:860px;margin:0 auto;padding:1.5rem 1rem 3rem;}
+
+  .brand{text-align:center;padding:2rem 0 1.5rem;border-bottom:0.5px solid var(--border);margin-bottom:1.5rem;}
+  .brand-top{font-family:'Playfair Display',serif;font-size:30px;font-weight:500;letter-spacing:0.5px;}
+  .brand-top span{color:#b8963e;}
+  .brand-sub{font-size:11px;color:var(--text2);letter-spacing:2px;margin-top:5px;font-weight:300;}
+  .piano-keys{display:flex;justify-content:center;gap:2px;margin-top:12px;}
+  .key-w{width:16px;height:32px;background:#fff;border:0.5px solid #ccc;border-radius:0 0 3px 3px;}
+  .key-b{width:10px;height:19px;background:#1a1208;border-radius:0 0 2px 2px;margin:0 -5px;z-index:1;position:relative;}
+
+  .auth-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;gap:1.5rem;}
+  .auth-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:2rem;width:340px;display:flex;flex-direction:column;gap:1rem;box-shadow:0 2px 20px rgba(0,0,0,0.06);}
+  .auth-tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:0.25rem;}
+  .auth-tab{flex:1;padding:9px;font-size:13px;background:transparent;border:none;cursor:pointer;color:var(--text2);font-family:'Noto Sans KR',sans-serif;border-bottom:2px solid transparent;margin-bottom:-0.5px;transition:all 0.15s;}
+  .auth-tab.active{color:#b8963e;border-bottom-color:#b8963e;font-weight:500;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:11px;color:var(--text2);letter-spacing:0.5px;}
+  .field input{padding:10px 12px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface2);color:var(--text);outline:none;font-family:'Noto Sans KR',sans-serif;transition:border-color 0.15s;}
+  .field input:focus{border-color:#b8963e;}
+  .btn-primary{background:#1a1208;color:#d4af60;border:none;padding:12px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Noto Sans KR',sans-serif;letter-spacing:0.5px;transition:opacity 0.15s;}
+  .btn-primary:hover{opacity:0.85;}
+  .btn-primary:disabled{opacity:0.5;cursor:not-allowed;}
+  .btn-ghost{background:transparent;border:0.5px solid var(--border);color:var(--text);padding:8px 16px;border-radius:8px;font-size:12px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:background 0.15s;}
+  .btn-ghost:hover{background:var(--surface2);}
+  .btn-sm{background:transparent;border:0.5px solid var(--border);color:var(--text2);padding:5px 10px;border-radius:8px;font-size:11px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;}
+  .btn-sm:hover{background:var(--surface2);}
+  .btn-danger-sm{background:transparent;border:0.5px solid #c0392b;color:#c0392b;padding:5px 10px;border-radius:8px;font-size:11px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;}
+  .btn-danger-sm:hover{background:#c0392b;color:white;}
+  .err{font-size:12px;color:#c0392b;text-align:center;}
+  .notice{font-size:11px;color:var(--text2);background:var(--surface2);border-radius:8px;padding:9px 12px;}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px 16px;}
+  .user-avatar{width:32px;height:32px;border-radius:50%;background:#1a1208;color:#d4af60;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .user-avatar.admin-av{background:#b8963e;color:#1a1208;}
+  .user-name{font-size:13px;color:var(--text);font-weight:500;}
+  .user-role{font-size:11px;color:var(--text2);}
+  .admin-badge{display:inline-block;font-size:9px;background:#f0e4c2;color:#7a5c1a;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle;font-weight:500;}
+  .sync-indicator{font-size:10px;color:var(--text2);display:flex;align-items:center;gap:5px;}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:#2ecc71;flex-shrink:0;}
+  .sync-dot.syncing{background:#f39c12;animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+  .main-tabs{display:flex;border:0.5px solid var(--border);border-radius:30px;padding:3px;background:var(--surface2);}
+  .main-tab{padding:7px 18px;font-size:13px;border-radius:30px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;white-space:nowrap;}
+  .main-tab.active{background:#1a1208;color:#d4af60;font-weight:500;}
+
+  .book-layout{display:grid;grid-template-columns:270px 1fr;gap:1.25rem;}
+  @media(max-width:600px){.book-layout{grid-template-columns:1fr;}}
+  .card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;box-shadow:0 1px 8px rgba(0,0,0,0.04);}
+
+  .cal-nav{display:flex;align-items:center;margin-bottom:0.75rem;}
+  .cal-title{flex:1;text-align:center;font-size:14px;font-weight:500;}
+  .nav-btn{background:transparent;border:0.5px solid var(--border);cursor:pointer;font-size:16px;color:var(--text2);width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:background 0.12s;}
+  .nav-btn:hover{background:var(--surface2);}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+  .cal-dh{text-align:center;font-size:10px;color:var(--text2);padding:4px;}
+  .cal-d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:8px;cursor:pointer;transition:all 0.1s;color:var(--text);position:relative;}
+  .cal-d:hover:not(.dis):not(.oth){background:var(--surface2);}
+  .cal-d.sel{background:#1a1208;color:#d4af60;}
+  .cal-d.tod:not(.sel){color:#b8963e;font-weight:500;}
+  .cal-d.dis,.cal-d.oth{opacity:0.25;cursor:not-allowed;}
+  .cal-d .pip{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:#b8963e;}
+  .cal-d.sel .pip{background:#d4af60;}
+
+  .slots-title{font-size:13px;font-weight:500;margin-bottom:4px;}
+  .slots-date{font-size:11px;color:var(--text2);margin-bottom:0.75rem;}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:0.75rem;padding-bottom:0.75rem;border-bottom:0.5px solid var(--border);}
+  .leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2);}
+  .leg-sq{width:10px;height:10px;border-radius:2px;}
+  .slots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:5px;max-height:320px;overflow-y:auto;}
+  .slot{padding:8px 2px;text-align:center;font-size:11px;border-radius:8px;border:0.5px solid var(--border);cursor:pointer;transition:all 0.1s;background:var(--surface);color:var(--text);line-height:1.4;}
+  .slot:hover:not(.taken):not(.past){border-color:#b8963e;color:#b8963e;}
+  .slot.sel{background:#1a1208;color:#d4af60;border-color:#1a1208;}
+  .slot.mine{background:#f0e4c2;color:#7a5c1a;border-color:#b8963e;}
+  .slot.taken{background:var(--surface2);color:var(--text2);cursor:not-allowed;}
+  .slot.past{opacity:0.28;cursor:not-allowed;}
+  .no-date{display:flex;flex-direction:column;align-items:center;justify-content:center;height:220px;gap:8px;color:var(--text2);font-size:13px;}
+
+  .purpose-group{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem;}
+  .purpose-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all 0.12s;background:var(--surface2);}
+  .purpose-opt:hover{border-color:#b8963e;}
+  .purpose-opt.chosen{border-color:#b8963e;background:#f0e4c2;}
+  .purpose-radio{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;transition:all 0.12s;}
+  .purpose-opt.chosen .purpose-radio{border-color:#b8963e;background:#b8963e;}
+  .purpose-label{font-size:13px;}
+  .purpose-opt.chosen .purpose-label{color:#7a5c1a;font-weight:500;}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:1rem;}
+  .modal{background:var(--surface);border-radius:var(--radius);padding:1.75rem;width:100%;max-width:360px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.15);}
+  .modal-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:500;margin-bottom:1rem;}
+  .modal-band{background:#1a1208;border-radius:8px;padding:14px 16px;margin-bottom:1rem;display:flex;flex-direction:column;gap:7px;}
+  .modal-row{display:flex;justify-content:space-between;font-size:12px;}
+  .modal-row span:first-child{color:#8a7a5a;}
+  .modal-row span:last-child{color:#d4af60;font-weight:500;}
+  .field-sm{margin-bottom:1rem;}
+  .field-sm label{font-size:11px;color:var(--text2);display:block;margin-bottom:6px;letter-spacing:0.3px;}
+  .field-sm input{width:100%;padding:9px 11px;border:0.5px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface2);color:var(--text);outline:none;font-family:'Noto Sans KR',sans-serif;}
+  .field-sm input:focus{border-color:#b8963e;}
+  .modal-actions{display:flex;gap:8px;}
+  .modal-actions button{flex:1;}
+  .btn-danger{background:transparent;border:0.5px solid #c0392b;color:#c0392b;padding:11px;border-radius:8px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;}
+  .btn-danger:hover{background:#c0392b;color:white;}
+
+  .admin-panel{display:flex;flex-direction:column;gap:1rem;}
+  .admin-section{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;box-shadow:0 1px 8px rgba(0,0,0,0.04);}
+  .admin-section-title{font-size:13px;font-weight:500;margin-bottom:1rem;padding-bottom:0.6rem;border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:6px;}
+  .admin-section-title span{font-size:10px;background:#f0e4c2;color:#7a5c1a;padding:2px 7px;border-radius:8px;}
+  .user-table{width:100%;border-collapse:collapse;}
+  .user-table th{font-size:10px;color:var(--text2);font-weight:400;text-align:left;padding:6px 8px;border-bottom:0.5px solid var(--border);}
+  .user-table td{font-size:12px;padding:9px 8px;border-bottom:0.5px solid var(--border);vertical-align:middle;}
+  .user-table tr:last-child td{border-bottom:none;}
+  .reset-input{padding:5px 8px;border:0.5px solid var(--border);border-radius:8px;font-size:12px;background:var(--surface2);color:var(--text);outline:none;font-family:'Noto Sans KR',sans-serif;width:110px;}
+  .reset-input:focus{border-color:#b8963e;}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .stat-card{background:var(--surface2);border-radius:8px;padding:14px;text-align:center;}
+  .stat-num{font-size:24px;font-weight:500;}
+  .stat-label{font-size:10px;color:var(--text2);margin-top:3px;}
+
+  .bk-list{display:flex;flex-direction:column;gap:8px;}
+  .bk-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 6px rgba(0,0,0,0.04);}
+  .bk-accent{width:3px;height:42px;border-radius:2px;background:#b8963e;flex-shrink:0;}
+  .bk-accent.past-a{background:var(--border);}
+  .bk-body{flex:1;}
+  .bk-date{font-size:14px;font-weight:500;}
+  .bk-time{font-size:12px;color:var(--text2);margin-top:2px;}
+  .bk-tag{display:inline-block;font-size:10px;padding:2px 9px;border-radius:10px;margin-top:4px;background:#f0e4c2;color:#7a5c1a;}
+  .bk-tag.past-tag{background:var(--surface2);color:var(--text2);}
+  .btn-cancel{background:transparent;border:0.5px solid var(--border);color:var(--text2);padding:6px 13px;border-radius:8px;font-size:11px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;}
+  .btn-cancel:hover{border-color:#c0392b;color:#c0392b;}
+  .empty{text-align:center;color:var(--text2);font-size:13px;padding:3rem 1rem;}
+  .section-label{font-size:11px;color:var(--text2);letter-spacing:0.5px;padding:4px 2px;}
+
+  .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1a1208;color:#d4af60;padding:11px 24px;border-radius:24px;font-size:12px;font-family:'Noto Sans KR',sans-serif;z-index:200;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
+  .toast.show{opacity:1;}
+  .loading-wrap{display:flex;align-items:center;justify-content:center;padding:4rem;gap:10px;color:var(--text2);font-size:13px;}
+  .spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:#b8963e;border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+const AT_TOKEN='patbHP6AX7qYr1XvM.fff6c18b31abc501f708259357e823105bf8aabf8294551baf781b9b3776ed63';
+const AT_BASE='appKV7D3Ze8R41bkD';
+const AT_URL=`https://api.airtable.com/v0/${AT_BASE}`;
+const HEADERS={'Authorization':`Bearer ${AT_TOKEN}`,'Content-Type':'application/json'};
+const ADMIN_ID='admin';
+const PURPOSES=['교수법 레슨 실습','수업 준비','개인 연습'];
+const START_DATE=new Date();START_DATE.setHours(0,0,0,0);
+const END_DATE=new Date(START_DATE);END_DATE.setFullYear(END_DATE.getFullYear()+1);
+
+async function atGet(table,formula=''){
+  let url=`${AT_URL}/${table}?pageSize=100`;
+  if(formula)url+=`&filterByFormula=${encodeURIComponent(formula)}`;
+  const res=await fetch(url,{headers:HEADERS});
+  const data=await res.json();
+  return data.records||[];
+}
+async function atCreate(table,fields){
+  const res=await fetch(`${AT_URL}/${table}`,{method:'POST',headers:HEADERS,body:JSON.stringify({records:[{fields}]})});
+  return await res.json();
+}
+async function atDelete(table,recordId){
+  await fetch(`${AT_URL}/${table}/${recordId}`,{method:'DELETE',headers:HEADERS});
+}
+async function atUpdate(table,recordId,fields){
+  await fetch(`${AT_URL}/${table}/${recordId}`,{method:'PATCH',headers:HEADERS,body:JSON.stringify({fields})});
+}
+
+function genSlots(){const r=[];for(let h=9;h<22;h++){r.push(`${String(h).padStart(2,'0')}:00`);r.push(`${String(h).padStart(2,'0')}:30`);}return r;}
+const SLOTS=genSlots();
+function dk(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function inRange(d){const k=new Date(d);k.setHours(0,0,0,0);return k>=START_DATE&&k<=END_DATE;}
+function isPast(ds,slot){const[y,m,dd]=ds.split('-').map(Number);const[h,mn]=slot.split(':').map(Number);return new Date(y,m-1,dd,h,mn)<new Date();}
+function nextSlot(s){const i=SLOTS.indexOf(s);if(i===-1||i===SLOTS.length-1){const[h,m]=s.split(':').map(Number);return m===0?`${String(h).padStart(2,'0')}:30`:`${String(h+1).padStart(2,'0')}:00`;}return SLOTS[i+1];}
+function isAdmin(){return S.user&&S.user.role==='admin';}
+
+let S={
+  screen:'loading',authTab:'login',user:null,mainTab:'book',
+  viewMonth:new Date(),selDate:null,selSlot:null,modal:null,
+  authUser:'',authPass:'',authName:'',authErr:'',
+  memo:'',purpose:'교수법 레슨 실습',
+  users:[],bookings:[],loading:false,syncing:false,lastSync:null
+};
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function render(){document.getElementById('app').innerHTML=S.screen==='loading'?renderLoading():S.screen==='auth'?renderAuth():renderMain();attach();}
+
+async function loadAll(){
+  S.syncing=true;render();
+  try{
+    const[uRecs,bRecs]=await Promise.all([atGet('Users'),atGet('Bookings')]);
+    S.users=uRecs.map(r=>({...r.fields,_id:r.id}));
+    S.bookings=bRecs.map(r=>({...r.fields,_id:r.id}));
+    if(!S.users.find(u=>u.id===ADMIN_ID)){
+      await atCreate('Users',{id:'admin',name:'관리자',pass:'admin1234',role:'admin'});
+      const recs=await atGet('Users');
+      S.users=recs.map(r=>({...r.fields,_id:r.id}));
+    }
+    S.lastSync=new Date();
+  }catch(e){console.error(e);}
+  S.syncing=false;
+  if(S.screen==='loading')S.screen='auth';
+  render();
+}
+
+setInterval(async()=>{
+  if(S.screen==='main'){
+    S.syncing=true;render();
+    try{
+      const[uRecs,bRecs]=await Promise.all([atGet('Users'),atGet('Bookings')]);
+      S.users=uRecs.map(r=>({...r.fields,_id:r.id}));
+      S.bookings=bRecs.map(r=>({...r.fields,_id:r.id}));
+      S.lastSync=new Date();
+    }catch(e){}
+    S.syncing=false;render();
+  }
+},30000);
+
+function renderBrand(){
+  const keys=[0,0,1,0,0,1,0,0,1,0,0,1,0,0];
+  return`<div class="brand">
+    <div class="brand-top">레슨실<span>예약</span></div>
+    <div class="brand-sub">피아노 교수법 실습 · Piano Pedagogy Lab</div>
+    <div class="piano-keys">${keys.map(b=>b?'<div class="key-b"></div>':'<div class="key-w"></div>').join('')}</div>
+  </div>`;
+}
+function renderLoading(){
+  return renderBrand()+`<div class="loading-wrap"><div class="spinner"></div>데이터를 불러오는 중...</div>`;
+}
+function renderAuth(){
+  return renderBrand()+`
+  <div class="auth-wrap"><div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab ${S.authTab==='login'?'active':''}" data-tab="login">로그인</button>
+      <button class="auth-tab ${S.authTab==='signup'?'active':''}" data-tab="signup">회원가입</button>
+    </div>
+    ${S.authTab==='signup'?`<div class="field"><label>이름</label><input id="a-name" type="text" placeholder="홍길동" value="${S.authName}"/></div>`:''}
+    <div class="field"><label>아이디</label><input id="a-user" type="text" placeholder="아이디" value="${S.authUser}" autocomplete="username"/></div>
+    <div class="field"><label>비밀번호</label><input id="a-pass" type="password" placeholder="비밀번호" value="${S.authPass}" autocomplete="current-password"/></div>
+    ${S.authErr?`<div class="err">${S.authErr}</div>`:''}
+    <button class="btn-primary" id="auth-go" ${S.loading?'disabled':''}>${S.loading?'처리 중...':S.authTab==='login'?'입장하기':'가입하기'}</button>
+    ${S.authTab==='login'?`<div class="notice">비밀번호를 잊으셨나요? 관리자에게 초기화를 요청해주세요.</div>`:''}
+  </div></div>`;
+}
+function renderMain(){
+  const tabs=isAdmin()?[['book','레슨실 예약'],['my','내 예약'],['admin','관리자']]:[['book','레슨실 예약'],['my','내 예약']];
+  const syncTime=S.lastSync?S.lastSync.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'-';
+  return renderBrand()+`
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="user-avatar ${isAdmin()?'admin-av':''}">${S.user.name.charAt(0)}</div>
+      <div>
+        <div class="user-name">${S.user.name}${isAdmin()?'<span class="admin-badge">관리자</span>':''}</div>
+        <div class="user-role">${isAdmin()?'시스템 관리자':'피아노 교수법 실습생'}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="sync-indicator">
+        <div class="sync-dot ${S.syncing?'syncing':''}"></div>
+        ${S.syncing?'동기화 중...':'실시간 연동 · '+syncTime}
+      </div>
+      <div class="main-tabs">
+        ${tabs.map(([k,l])=>`<button class="main-tab ${S.mainTab===k?'active':''}" data-mt="${k}">${l}</button>`).join('')}
+      </div>
+      <button class="btn-ghost" id="logout">로그아웃</button>
+    </div>
+  </div>
+  ${S.mainTab==='book'?renderBook():S.mainTab==='my'?renderMy():renderAdmin()}
+  ${S.modal?renderModal():''}`;
+}
+function renderBook(){
+  const now=new Date();now.setHours(0,0,0,0);
+  const y=S.viewMonth.getFullYear(),m=S.viewMonth.getMonth();
+  const first=new Date(y,m,1),last=new Date(y,m+1,0),pad=first.getDay();
+  const days=[];
+  for(let i=0;i<pad;i++)days.push({d:new Date(y,m,-(pad-i-1)),oth:true});
+  for(let i=1;i<=last.getDate();i++)days.push({d:new Date(y,m,i),oth:false});
+  const rem=(7-days.length%7)%7;
+  for(let i=1;i<=rem;i++)days.push({d:new Date(y,m+1,i),oth:true});
+  const months=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  const wds=['일','월','화','수','목','금','토'];
+  const daysHtml=days.map(({d,oth})=>{
+    const k=dk(d),ir=inRange(d)&&!oth,past=d<now;
+    const isSel=S.selDate&&dk(d)===S.selDate,isToday=dk(d)===dk(new Date());
+    const hasBk=S.bookings.some(b=>b.date===k)&&!oth&&!past;
+    let cls='cal-d';
+    if(oth||!ir||past)cls+=' '+(oth?'oth':'dis');
+    if(isSel)cls+=' sel';
+    if(isToday&&!oth)cls+=' tod';
+    return`<div class="${cls}" ${ir&&!past?`data-date="${k}"`:''}>${d.getDate()}${hasBk?'<div class="pip"></div>':''}</div>`;
+  }).join('');
+  let slotsHtml='';
+  if(S.selDate){
+    const bks=S.bookings.filter(b=>b.date===S.selDate);
+    const[yr,mo,dd]=S.selDate.split('-');
+    slotsHtml=`<div class="card">
+      <div class="slots-title">시간 선택</div>
+      <div class="slots-date">${yr}년 ${parseInt(mo)}월 ${parseInt(dd)}일 · 09:00 – 22:00</div>
+      <div class="legend">
+        <div class="leg"><div class="leg-sq" style="background:#1a1208"></div>선택</div>
+        <div class="leg"><div class="leg-sq" style="background:#f0e4c2;border:0.5px solid #b8963e"></div>내 예약</div>
+        <div class="leg"><div class="leg-sq" style="background:#eee;border:0.5px solid #ccc"></div>예약됨</div>
+      </div>
+      <div class="slots-grid">
+        ${SLOTS.map(slot=>{
+          const past=isPast(S.selDate,slot);
+          const mine=bks.find(b=>b.slot===slot&&b.userId===S.user.id);
+          const taken=bks.some(b=>b.slot===slot)&&!mine;
+          let cls='slot';
+          if(past)cls+=' past';
+          else if(mine)cls+=' mine';
+          else if(taken)cls+=' taken';
+          if(S.selSlot===slot)cls+=' sel';
+          return`<div class="${cls}" ${(!past&&!taken)?`data-slot="${slot}"`:''}>${slot}<br><span style="font-size:9px;opacity:0.7">${mine?'내 예약':taken?'예약중':''}</span></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }else{
+    slotsHtml=`<div class="card"><div class="no-date"><div style="font-size:32px;opacity:0.35">🎹</div><div>날짜를 선택해주세요</div></div></div>`;
+  }
+  return`<div class="book-layout"><div class="card">
+    <div class="cal-nav">
+      <button class="nav-btn" id="prev">&#8249;</button>
+      <div class="cal-title">${y}년 ${months[m]}</div>
+      <button class="nav-btn" id="next">&#8250;</button>
+    </div>
+    <div class="cal-grid">
+      ${wds.map(w=>`<div class="cal-dh">${w}</div>`).join('')}
+      ${daysHtml}
+    </div>
+  </div>${slotsHtml}</div>`;
+}
+function renderMy(){
+  const mine=S.bookings.filter(b=>b.userId===S.user.id).sort((a,b)=>(a.date+a.slot)>(b.date+b.slot)?1:-1);
+  if(!mine.length)return`<div class="empty">🎼 예약 내역이 없습니다<br><br><span style="font-size:11px">레슨실 예약 탭에서 시간을 예약해보세요</span></div>`;
+  const upcoming=mine.filter(b=>!isPast(b.date,b.slot));
+  const past=mine.filter(b=>isPast(b.date,b.slot));
+  const item=(b,isP)=>{
+    const[yr,mo,dd]=b.date.split('-');
+    return`<div class="bk-item">
+      <div class="bk-accent ${isP?'past-a':''}"></div>
+      <div class="bk-body">
+        <div class="bk-date">${yr}년 ${parseInt(mo)}월 ${parseInt(dd)}일</div>
+        <div class="bk-time">${b.slot} – ${nextSlot(b.slot)}</div>
+        ${b.purpose?`<div class="bk-tag ${isP?'past-tag':''}">${b.purpose}</div>`:''}
+        ${b.memo?`<div style="font-size:11px;color:var(--text2);margin-top:3px">${b.memo}</div>`:''}
+      </div>
+      ${!isP?`<button class="btn-cancel" data-cancel="${b._id}">취소</button>`:`<span style="font-size:10px;color:var(--text2)">종료</span>`}
+    </div>`;
+  };
+  return`<div class="bk-list">
+    ${upcoming.length?`<div class="section-label">예정된 예약 (${upcoming.length}건)</div>${upcoming.map(b=>item(b,false)).join('')}`:''}
+    ${past.length?`<div class="section-label" style="margin-top:12px">지난 예약</div>${past.map(b=>item(b,true)).join('')}`:''}
+  </div>`;
+}
+function renderAdmin(){
+  const users=S.users.filter(u=>u.id!==ADMIN_ID);
+  const upcomingBk=S.bookings.filter(b=>!isPast(b.date,b.slot)).length;
+  return`<div class="admin-panel">
+    <div class="admin-section">
+      <div class="admin-section-title">전체 현황 <span>통계</span></div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-num">${users.length}</div><div class="stat-label">등록 사용자</div></div>
+        <div class="stat-card"><div class="stat-num">${upcomingBk}</div><div class="stat-label">예정된 예약</div></div>
+        <div class="stat-card"><div class="stat-num">${S.bookings.length}</div><div class="stat-label">총 예약 건수</div></div>
+      </div>
+    </div>
+    <div class="admin-section">
+      <div class="admin-section-title">사용자 관리 <span>비밀번호 초기화</span></div>
+      ${users.length===0?`<div style="font-size:13px;color:var(--text2);text-align:center;padding:1.5rem">등록된 사용자가 없습니다</div>`:`
+      <table class="user-table">
+        <thead><tr><th>이름</th><th>아이디</th><th>예약</th><th>새 비밀번호</th><th></th></tr></thead>
+        <tbody>
+          ${users.map(u=>{
+            const bkCount=S.bookings.filter(b=>b.userId===u.id).length;
+            return`<tr>
+              <td><strong style="font-weight:500">${u.name}</strong></td>
+              <td style="color:var(--text2)">${u.id}</td>
+              <td style="color:var(--text2)">${bkCount}건</td>
+              <td><input class="reset-input" id="reset-${u.id}" type="text" placeholder="새 비밀번호"/></td>
+              <td style="display:flex;gap:4px;align-items:center;padding:8px 4px">
+                <button class="btn-sm" data-reset="${u.id}" data-record="${u._id}">초기화</button>
+                <button class="btn-danger-sm" data-delete-user="${u.id}" data-record="${u._id}">삭제</button>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`}
+    </div>
+    <div class="admin-section">
+      <div class="admin-section-title">전체 예약 내역 <span>관리</span></div>
+      ${S.bookings.length===0?`<div style="font-size:13px;color:var(--text2);text-align:center;padding:1rem">예약 내역이 없습니다</div>`:`
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto">
+        ${[...S.bookings].sort((a,b)=>(a.date+a.slot)>(b.date+b.slot)?1:-1).map(b=>{
+          const[yr,mo,dd]=b.date.split('-');
+          const user=S.users.find(u=>u.id===b.userId);
+          const past=isPast(b.date,b.slot);
+          return`<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface)">
+            <div style="width:3px;height:36px;border-radius:2px;background:${past?'var(--border)':'#b8963e'};flex-shrink:0"></div>
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:500">${yr}/${parseInt(mo)}/${parseInt(dd)} ${b.slot} – ${nextSlot(b.slot)}</div>
+              <div style="font-size:11px;color:var(--text2);margin-top:1px">${user?user.name:b.userId} · ${b.purpose||''}${b.memo?' · '+b.memo:''}</div>
+            </div>
+            ${!past?`<button class="btn-danger-sm" data-admin-cancel="${b._id}">취소</button>`:`<span style="font-size:10px;color:var(--text2)">종료</span>`}
+          </div>`;
+        }).join('')}
+      </div>`}
+    </div>
+  </div>`;
+}
+function renderModal(){
+  const{type,booking}=S.modal;
+  if(type==='confirm'){
+    const[yr,mo,dd]=S.selDate.split('-');
+    return`<div class="modal-bg" id="modal-bg"><div class="modal">
+      <div class="modal-title">레슨실 예약</div>
+      <div class="modal-band">
+        <div class="modal-row"><span>날짜</span><span>${yr}년 ${parseInt(mo)}월 ${parseInt(dd)}일</span></div>
+        <div class="modal-row"><span>시간</span><span>${S.selSlot} – ${nextSlot(S.selSlot)} (30분)</span></div>
+        <div class="modal-row"><span>예약자</span><span>${S.user.name}</span></div>
+      </div>
+      <div class="field-sm">
+        <label>사용 목적</label>
+        <div class="purpose-group">
+          ${PURPOSES.map(p=>`<div class="purpose-opt ${S.purpose===p?'chosen':''}" data-purpose="${p}">
+            <div class="purpose-radio"></div>
+            <div class="purpose-label">${p}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="field-sm">
+        <label>메모 (선택)</label>
+        <input id="memo-in" type="text" placeholder="예: 바흐 인벤션 2번 실습" value="${S.memo}"/>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="mc">취소</button>
+        <button class="btn-primary" id="mok" ${S.loading?'disabled':''}>${S.loading?'저장 중...':'예약 확정'}</button>
+      </div>
+    </div></div>`;
+  }
+  if(type==='cancel'){
+    const b=booking,[yr,mo,dd]=b.date.split('-');
+    return`<div class="modal-bg" id="modal-bg"><div class="modal">
+      <div class="modal-title">예약 취소</div>
+      <div class="modal-band">
+        <div class="modal-row"><span>날짜</span><span>${yr}년 ${parseInt(mo)}월 ${parseInt(dd)}일</span></div>
+        <div class="modal-row"><span>시간</span><span>${b.slot} – ${nextSlot(b.slot)}</span></div>
+        ${b.purpose?`<div class="modal-row"><span>목적</span><span>${b.purpose}</span></div>`:''}
+      </div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:1rem">이 예약을 취소하시겠습니까?</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="mc">아니요</button>
+        <button class="btn-danger" id="mcancel" ${S.loading?'disabled':''}>${S.loading?'취소 중...':'취소하기'}</button>
+      </div>
+    </div></div>`;
+  }
+}
+
+function attach(){
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{S.authTab=el.dataset.tab;S.authErr='';render();}));
+  const authGo=document.getElementById('auth-go');
+  if(authGo){
+    const go=async()=>{
+      const u=document.getElementById('a-user')?.value?.trim()||'';
+      const p=document.getElementById('a-pass')?.value?.trim()||'';
+      const n=document.getElementById('a-name')?.value?.trim()||'';
+      S.authUser=u;S.authPass=p;S.authName=n;
+      if(!u||!p){S.authErr='아이디와 비밀번호를 입력해주세요.';render();return;}
+      S.loading=true;render();
+      if(S.authTab==='signup'){
+        if(!n){S.authErr='이름을 입력해주세요.';S.loading=false;render();return;}
+        const exists=S.users.find(usr=>usr.id===u);
+        if(exists){S.authErr='이미 존재하는 아이디입니다.';S.loading=false;render();return;}
+        await atCreate('Users',{id:u,name:n,pass:p,role:'user'});
+        await loadAll();
+        S.user={id:u,name:n,role:'user'};S.screen='main';S.authErr='';S.loading=false;render();toast('환영합니다, '+n+'님!');
+      }else{
+        const usr=S.users.find(usr=>usr.id===u);
+        if(!usr||usr.pass!==p){S.authErr='아이디 또는 비밀번호가 맞지 않습니다.';S.loading=false;render();return;}
+        S.user={id:u,name:usr.name,role:usr.role||'user'};S.screen='main';S.authErr='';S.loading=false;
+        await loadAll();render();toast(usr.name+'님, 안녕하세요!');
+      }
+    };
+    authGo.addEventListener('click',go);
+    ['a-user','a-pass','a-name'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter')go();});});
+  }
+  const lo=document.getElementById('logout');
+  if(lo)lo.addEventListener('click',()=>{S.user=null;S.screen='auth';S.mainTab='book';S.selDate=null;S.selSlot=null;S.modal=null;render();});
+  document.querySelectorAll('[data-mt]').forEach(el=>el.addEventListener('click',()=>{S.mainTab=el.dataset.mt;S.modal=null;render();}));
+  const pv=document.getElementById('prev'),nx=document.getElementById('next');
+  if(pv)pv.addEventListener('click',()=>{S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()-1,1);render();});
+  if(nx)nx.addEventListener('click',()=>{S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()+1,1);render();});
+  document.querySelectorAll('[data-date]').forEach(el=>el.addEventListener('click',()=>{S.selDate=el.dataset.date;S.selSlot=null;render();}));
+  document.querySelectorAll('[data-slot]').forEach(el=>el.addEventListener('click',()=>{
+    const slot=el.dataset.slot;
+    const mine=S.bookings.find(b=>b.date===S.selDate&&b.slot===slot&&b.userId===S.user.id);
+    if(mine){S.modal={type:'cancel',booking:mine};render();return;}
+    S.selSlot=slot;S.memo='';S.purpose='교수법 레슨 실습';S.modal={type:'confirm'};render();
+  }));
+  document.querySelectorAll('[data-purpose]').forEach(el=>el.addEventListener('click',()=>{S.purpose=el.dataset.purpose;render();}));
+  document.querySelectorAll('[data-cancel]').forEach(el=>el.addEventListener('click',()=>{
+    const bk=S.bookings.find(b=>b._id===el.dataset.cancel);
+    if(bk){S.modal={type:'cancel',booking:bk};render();}
+  }));
+  document.querySelectorAll('[data-reset]').forEach(el=>el.addEventListener('click',async()=>{
+    const uid=el.dataset.reset,recId=el.dataset.record;
+    const inp=document.getElementById('reset-'+uid);
+    const newPass=inp?.value?.trim()||'';
+    if(!newPass){toast('새 비밀번호를 입력해주세요.');return;}
+    if(newPass.length<4){toast('비밀번호는 4자 이상이어야 합니다.');return;}
+    await atUpdate('Users',recId,{pass:newPass});
+    const user=S.users.find(u=>u.id===uid);
+    await loadAll();inp.value='';toast((user?.name||uid)+'님 비밀번호가 초기화됐습니다.');
+  }));
+  document.querySelectorAll('[data-delete-user]').forEach(el=>el.addEventListener('click',async()=>{
+    const uid=el.dataset.deleteUser,recId=el.dataset.record;
+    const user=S.users.find(u=>u.id===uid);
+    if(!confirm(`'${user?.name||uid}' 계정을 삭제하시겠습니까?\n해당 사용자의 예약도 모두 삭제됩니다.`))return;
+    const userBks=S.bookings.filter(b=>b.userId===uid);
+    await Promise.all([atDelete('Users',recId),...userBks.map(b=>atDelete('Bookings',b._id))]);
+    await loadAll();toast((user?.name||uid)+' 계정이 삭제됐습니다.');
+  }));
+  document.querySelectorAll('[data-admin-cancel]').forEach(el=>el.addEventListener('click',async()=>{
+    await atDelete('Bookings',el.dataset.adminCancel);
+    await loadAll();toast('예약이 취소됐습니다.');
+  }));
+  const mc=document.getElementById('mc');
+  if(mc)mc.addEventListener('click',()=>{S.modal=null;S.selSlot=null;render();});
+  const mok=document.getElementById('mok');
+  if(mok)mok.addEventListener('click',async()=>{
+    const memo=document.getElementById('memo-in')?.value?.trim()||'';
+    S.loading=true;render();
+    await atCreate('Bookings',{id:Date.now().toString(),userId:S.user.id,userName:S.user.name,date:S.selDate,slot:S.selSlot,purpose:S.purpose,memo,createdAt:new Date().toISOString()});
+    await loadAll();S.modal=null;S.selSlot=null;S.loading=false;render();toast('레슨실 예약이 완료됐습니다 ♪');
+  });
+  const mcancel=document.getElementById('mcancel');
+  if(mcancel)mcancel.addEventListener('click',async()=>{
+    S.loading=true;render();
+    await atDelete('Bookings',S.modal.booking._id);
+    await loadAll();S.modal=null;S.loading=false;render();toast('예약이 취소됐습니다.');
+  });
+  const mbg=document.getElementById('modal-bg');
+  if(mbg)mbg.addEventListener('click',e=>{if(e.target===mbg){S.modal=null;S.selSlot=null;render();}});
+  const memoIn=document.getElementById('memo-in');
+  if(memoIn)memoIn.addEventListener('input',e=>{S.memo=e.target.value;});
+}
+
+loadAll();
+</script>
+</body>
+</html>
