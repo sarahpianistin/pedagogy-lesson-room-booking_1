@@ -485,6 +485,7 @@ document.addEventListener('click', async function(e){
     S.loading=true;render();
     try{
       await atCreate('Bookings',{id:Date.now().toString(),userId:S.user.id,userName:S.user.name,date:S.selDate,slot:S.selSlot,purpose:S.purpose,memo,createdAt:new Date().toISOString()});
+      await new Promise(r=>setTimeout(r,1500));
       await loadAll();
       S.modal=null;S.selSlot=null;
       toast('레슨실 예약이 완료됐습니다 ♪');
@@ -501,6 +502,7 @@ document.addEventListener('click', async function(e){
     S.loading=true;render();
     try{
       await atDelete('Bookings',S.modal.booking._id);
+      await new Promise(r=>setTimeout(r,1500));
       await loadAll();
       S.modal=null;
       toast('예약이 취소됐습니다.');
