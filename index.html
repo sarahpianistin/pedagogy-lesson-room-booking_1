@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -192,6 +191,17 @@ function isPast(ds,slot){const[y,m,dd]=ds.split('-').map(Number);const[h,mn]=slo
 function nextSlot(s){const i=SLOTS.indexOf(s);if(i===-1||i===SLOTS.length-1){const[h,m]=s.split(':').map(Number);return m===0?`${String(h).padStart(2,'0')}:30`:`${String(h+1).padStart(2,'0')}:00`;}return SLOTS[i+1];}
 function isAdmin(){return S.user&&S.user.role==='admin';}
 
+// ─── 중복 실행 방지를 위한 액션 락 ───
+let _actionLock = false;
+function withLock(fn) {
+  return async function(...args) {
+    if (_actionLock) return;
+    _actionLock = true;
+    try { await fn(...args); }
+    finally { _actionLock = false; }
+  };
+}
+
 let S={
   screen:'loading',authTab:'login',user:null,mainTab:'book',
   viewMonth:new Date(),selDate:null,selSlot:null,modal:null,
@@ -201,7 +211,7 @@ let S={
 };
 
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
-function render(){document.getElementById('app').innerHTML=S.screen==='loading'?renderLoading():S.screen==='auth'?renderAuth():renderMain();attach();}
+function render(){document.getElementById('app').innerHTML=S.screen==='loading'?renderLoading():S.screen==='auth'?renderAuth():renderMain();}
 
 async function loadAll(){
   S.syncing=true;render();
@@ -222,7 +232,7 @@ async function loadAll(){
 }
 
 setInterval(async()=>{
-  if(S.screen==='main'){
+  if(S.screen==='main'&&!S.loading){
     S.syncing=true;render();
     try{
       const[uRecs,bRecs]=await Promise.all([atGet('Users'),atGet('Bookings')]);
@@ -280,7 +290,7 @@ function renderMain(){
       <div class="main-tabs">
         ${tabs.map(([k,l])=>`<button class="main-tab ${S.mainTab===k?'active':''}" data-mt="${k}">${l}</button>`).join('')}
       </div>
-      <button class="btn-ghost" id="logout">로그아웃</button>
+      <button class="btn-ghost" data-action="logout">로그아웃</button>
     </div>
   </div>
   ${S.mainTab==='book'?renderBook():S.mainTab==='my'?renderMy():renderAdmin()}
@@ -338,9 +348,9 @@ function renderBook(){
   }
   return`<div class="book-layout"><div class="card">
     <div class="cal-nav">
-      <button class="nav-btn" id="prev">&#8249;</button>
+      <button class="nav-btn" data-action="prev">&#8249;</button>
       <div class="cal-title">${y}년 ${months[m]}</div>
-      <button class="nav-btn" id="next">&#8250;</button>
+      <button class="nav-btn" data-action="next">&#8250;</button>
     </div>
     <div class="cal-grid">
       ${wds.map(w=>`<div class="cal-dh">${w}</div>`).join('')}
@@ -430,7 +440,7 @@ function renderModal(){
   const{type,booking}=S.modal;
   if(type==='confirm'){
     const[yr,mo,dd]=S.selDate.split('-');
-    return`<div class="modal-bg" id="modal-bg"><div class="modal">
+    return`<div class="modal-bg" data-action="modal-close"><div class="modal">
       <div class="modal-title">레슨실 예약</div>
       <div class="modal-band">
         <div class="modal-row"><span>날짜</span><span>${yr}년 ${parseInt(mo)}월 ${parseInt(dd)}일</span></div>
@@ -451,14 +461,14 @@ function renderModal(){
         <input id="memo-in" type="text" placeholder="예: 바흐 인벤션 2번 실습" value="${S.memo}"/>
       </div>
       <div class="modal-actions">
-        <button class="btn-ghost" id="mc">취소</button>
-        <button class="btn-primary" id="mok" ${S.loading?'disabled':''}>${S.loading?'저장 중...':'예약 확정'}</button>
+        <button class="btn-ghost" data-action="modal-close">취소</button>
+        <button class="btn-primary" data-action="confirm-book" ${S.loading?'disabled':''}>${S.loading?'저장 중...':'예약 확정'}</button>
       </div>
     </div></div>`;
   }
   if(type==='cancel'){
     const b=booking,[yr,mo,dd]=b.date.split('-');
-    return`<div class="modal-bg" id="modal-bg"><div class="modal">
+    return`<div class="modal-bg" data-action="modal-close"><div class="modal">
       <div class="modal-title">예약 취소</div>
       <div class="modal-band">
         <div class="modal-row"><span>날짜</span><span>${yr}년 ${parseInt(mo)}월 ${parseInt(dd)}일</span></div>
@@ -467,100 +477,166 @@ function renderModal(){
       </div>
       <p style="font-size:12px;color:var(--text2);margin-bottom:1rem">이 예약을 취소하시겠습니까?</p>
       <div class="modal-actions">
-        <button class="btn-ghost" id="mc">아니요</button>
-        <button class="btn-danger" id="mcancel" ${S.loading?'disabled':''}>${S.loading?'취소 중...':'취소하기'}</button>
+        <button class="btn-ghost" data-action="modal-close">아니요</button>
+        <button class="btn-danger" data-action="confirm-cancel" ${S.loading?'disabled':''}>${S.loading?'취소 중...':'취소하기'}</button>
       </div>
     </div></div>`;
   }
 }
 
-function attach(){
-  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{S.authTab=el.dataset.tab;S.authErr='';render();}));
-  const authGo=document.getElementById('auth-go');
-  if(authGo){
-    const go=async()=>{
-      const u=document.getElementById('a-user')?.value?.trim()||'';
-      const p=document.getElementById('a-pass')?.value?.trim()||'';
-      const n=document.getElementById('a-name')?.value?.trim()||'';
-      S.authUser=u;S.authPass=p;S.authName=n;
-      if(!u||!p){S.authErr='아이디와 비밀번호를 입력해주세요.';render();return;}
-      S.loading=true;render();
-      if(S.authTab==='signup'){
-        if(!n){S.authErr='이름을 입력해주세요.';S.loading=false;render();return;}
-        const exists=S.users.find(usr=>usr.id===u);
-        if(exists){S.authErr='이미 존재하는 아이디입니다.';S.loading=false;render();return;}
-        await atCreate('Users',{id:u,name:n,pass:p,role:'user'});
-        await loadAll();
-        S.user={id:u,name:n,role:'user'};S.screen='main';S.authErr='';S.loading=false;render();toast('환영합니다, '+n+'님!');
-      }else{
-        const usr=S.users.find(usr=>usr.id===u);
-        if(!usr||usr.pass!==p){S.authErr='아이디 또는 비밀번호가 맞지 않습니다.';S.loading=false;render();return;}
-        S.user={id:u,name:usr.name,role:usr.role||'user'};S.screen='main';S.authErr='';S.loading=false;
-        await loadAll();render();toast(usr.name+'님, 안녕하세요!');
-      }
-    };
-    authGo.addEventListener('click',go);
-    ['a-user','a-pass','a-name'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter')go();});});
+// ─── 핵심 수정: 모든 이벤트를 단일 delegation으로 처리 ───
+// render() 후에도 리스너가 중복 등록되지 않도록 document에 한 번만 등록
+document.addEventListener('click', withLock(async function(e) {
+  // 모달 바깥 클릭으로 닫기
+  if(e.target.dataset.action==='modal-close'||e.target===document.querySelector('.modal-bg')){
+    if(S.loading) return;
+    S.modal=null;S.selSlot=null;render();return;
   }
-  const lo=document.getElementById('logout');
-  if(lo)lo.addEventListener('click',()=>{S.user=null;S.screen='auth';S.mainTab='book';S.selDate=null;S.selSlot=null;S.modal=null;render();});
-  document.querySelectorAll('[data-mt]').forEach(el=>el.addEventListener('click',()=>{S.mainTab=el.dataset.mt;S.modal=null;render();}));
-  const pv=document.getElementById('prev'),nx=document.getElementById('next');
-  if(pv)pv.addEventListener('click',()=>{S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()-1,1);render();});
-  if(nx)nx.addEventListener('click',()=>{S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()+1,1);render();});
-  document.querySelectorAll('[data-date]').forEach(el=>el.addEventListener('click',()=>{S.selDate=el.dataset.date;S.selSlot=null;render();}));
-  document.querySelectorAll('[data-slot]').forEach(el=>el.addEventListener('click',()=>{
-    const slot=el.dataset.slot;
+  // 모달 내부 클릭은 버블링 차단
+  const modal=document.querySelector('.modal');
+  if(modal&&modal.contains(e.target)){
+    // 모달 안에서만 처리할 액션들
+    const pu=e.target.closest('[data-purpose]');
+    if(pu){S.purpose=pu.dataset.purpose;render();return;}
+
+    // 예약 확정
+    if(e.target.closest('[data-action="confirm-book"]')){
+      if(S.loading)return;
+      const memo=document.getElementById('memo-in')?.value?.trim()||'';
+      S.loading=true;render();
+      try{
+        await atCreate('Bookings',{id:Date.now().toString(),userId:S.user.id,userName:S.user.name,date:S.selDate,slot:S.selSlot,purpose:S.purpose,memo,createdAt:new Date().toISOString()});
+        await loadAll();
+        S.modal=null;S.selSlot=null;
+        toast('레슨실 예약이 완료됐습니다 ♪');
+      }catch(err){toast('오류가 발생했습니다. 다시 시도해주세요.');}
+      S.loading=false;render();return;
+    }
+    // 예약 취소 확정
+    if(e.target.closest('[data-action="confirm-cancel"]')){
+      if(S.loading)return;
+      S.loading=true;render();
+      try{
+        await atDelete('Bookings',S.modal.booking._id);
+        await loadAll();
+        S.modal=null;
+        toast('예약이 취소됐습니다.');
+      }catch(err){toast('오류가 발생했습니다. 다시 시도해주세요.');}
+      S.loading=false;render();return;
+    }
+    return; // 그 외 모달 내부 클릭은 여기서 종료
+  }
+
+  // 인증 탭
+  const tab=e.target.closest('[data-tab]');
+  if(tab){S.authTab=tab.dataset.tab;S.authErr='';render();return;}
+
+  // 메인 탭
+  const mt=e.target.closest('[data-mt]');
+  if(mt){S.mainTab=mt.dataset.mt;S.modal=null;render();return;}
+
+  // 로그아웃
+  if(e.target.closest('[data-action="logout"]')){
+    S.user=null;S.screen='auth';S.mainTab='book';S.selDate=null;S.selSlot=null;S.modal=null;render();return;
+  }
+
+  // 달력 이전/다음
+  if(e.target.closest('[data-action="prev"]')){S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()-1,1);render();return;}
+  if(e.target.closest('[data-action="next"]')){S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()+1,1);render();return;}
+
+  // 날짜 선택
+  const dt=e.target.closest('[data-date]');
+  if(dt){S.selDate=dt.dataset.date;S.selSlot=null;render();return;}
+
+  // 슬롯 선택
+  const sl=e.target.closest('[data-slot]');
+  if(sl&&S.user){
+    const slot=sl.dataset.slot;
     const mine=S.bookings.find(b=>b.date===S.selDate&&b.slot===slot&&b.userId===S.user.id);
     if(mine){S.modal={type:'cancel',booking:mine};render();return;}
-    S.selSlot=slot;S.memo='';S.purpose='교수법 레슨 실습';S.modal={type:'confirm'};render();
-  }));
-  document.querySelectorAll('[data-purpose]').forEach(el=>el.addEventListener('click',()=>{S.purpose=el.dataset.purpose;render();}));
-  document.querySelectorAll('[data-cancel]').forEach(el=>el.addEventListener('click',()=>{
-    const bk=S.bookings.find(b=>b._id===el.dataset.cancel);
-    if(bk){S.modal={type:'cancel',booking:bk};render();}
-  }));
-  document.querySelectorAll('[data-reset]').forEach(el=>el.addEventListener('click',async()=>{
-    const uid=el.dataset.reset,recId=el.dataset.record;
+    S.selSlot=slot;S.memo='';S.purpose='교수법 레슨 실습';S.modal={type:'confirm'};render();return;
+  }
+
+  // 내 예약 취소 버튼
+  const ca=e.target.closest('[data-cancel]');
+  if(ca){const bk=S.bookings.find(b=>b._id===ca.dataset.cancel);if(bk){S.modal={type:'cancel',booking:bk};render();}return;}
+
+  // 관리자: 비밀번호 초기화
+  const rst=e.target.closest('[data-reset]');
+  if(rst){
+    const uid=rst.dataset.reset,recId=rst.dataset.record;
     const inp=document.getElementById('reset-'+uid);
     const newPass=inp?.value?.trim()||'';
     if(!newPass){toast('새 비밀번호를 입력해주세요.');return;}
     if(newPass.length<4){toast('비밀번호는 4자 이상이어야 합니다.');return;}
     await atUpdate('Users',recId,{pass:newPass});
     const user=S.users.find(u=>u.id===uid);
-    await loadAll();inp.value='';toast((user?.name||uid)+'님 비밀번호가 초기화됐습니다.');
-  }));
-  document.querySelectorAll('[data-delete-user]').forEach(el=>el.addEventListener('click',async()=>{
-    const uid=el.dataset.deleteUser,recId=el.dataset.record;
+    await loadAll();inp.value='';toast((user?.name||uid)+'님 비밀번호가 초기화됐습니다.');return;
+  }
+
+  // 관리자: 사용자 삭제
+  const du=e.target.closest('[data-delete-user]');
+  if(du){
+    const uid=du.dataset.deleteUser,recId=du.dataset.record;
     const user=S.users.find(u=>u.id===uid);
     if(!confirm(`'${user?.name||uid}' 계정을 삭제하시겠습니까?\n해당 사용자의 예약도 모두 삭제됩니다.`))return;
     const userBks=S.bookings.filter(b=>b.userId===uid);
     await Promise.all([atDelete('Users',recId),...userBks.map(b=>atDelete('Bookings',b._id))]);
-    await loadAll();toast((user?.name||uid)+' 계정이 삭제됐습니다.');
-  }));
-  document.querySelectorAll('[data-admin-cancel]').forEach(el=>el.addEventListener('click',async()=>{
-    await atDelete('Bookings',el.dataset.adminCancel);
-    await loadAll();toast('예약이 취소됐습니다.');
-  }));
-  const mc=document.getElementById('mc');
-  if(mc)mc.addEventListener('click',()=>{S.modal=null;S.selSlot=null;render();});
-  const mok=document.getElementById('mok');
-  if(mok)mok.addEventListener('click',async()=>{
-    const memo=document.getElementById('memo-in')?.value?.trim()||'';
-    S.loading=true;render();
-    await atCreate('Bookings',{id:Date.now().toString(),userId:S.user.id,userName:S.user.name,date:S.selDate,slot:S.selSlot,purpose:S.purpose,memo,createdAt:new Date().toISOString()});
-    await loadAll();S.modal=null;S.selSlot=null;S.loading=false;render();toast('레슨실 예약이 완료됐습니다 ♪');
-  });
-  const mcancel=document.getElementById('mcancel');
-  if(mcancel)mcancel.addEventListener('click',async()=>{
-    S.loading=true;render();
-    await atDelete('Bookings',S.modal.booking._id);
-    await loadAll();S.modal=null;S.loading=false;render();toast('예약이 취소됐습니다.');
-  });
-  const mbg=document.getElementById('modal-bg');
-  if(mbg)mbg.addEventListener('click',e=>{if(e.target===mbg){S.modal=null;S.selSlot=null;render();}});
-  const memoIn=document.getElementById('memo-in');
-  if(memoIn)memoIn.addEventListener('input',e=>{S.memo=e.target.value;});
+    await loadAll();toast((user?.name||uid)+' 계정이 삭제됐습니다.');return;
+  }
+
+  // 관리자: 예약 강제 취소
+  const ac=e.target.closest('[data-admin-cancel]');
+  if(ac){
+    await atDelete('Bookings',ac.dataset.adminCancel);
+    await loadAll();toast('예약이 취소됐습니다.');return;
+  }
+}));
+
+// 로그인/회원가입 처리 (input 이벤트는 delegation으로 처리 불가하므로 render 후 등록)
+// 단, 중복 방지를 위해 auth 액션도 delegation에 포함
+document.addEventListener('click', function(e) {
+  const authGo=e.target.closest('#auth-go');
+  if(authGo) doAuth();
+});
+document.addEventListener('keydown', function(e) {
+  if(e.key==='Enter'&&['a-user','a-pass','a-name'].includes(e.target.id)) doAuth();
+  // 메모 입력 시 Enter로 예약 확정
+  if(e.key==='Enter'&&e.target.id==='memo-in'){
+    const btn=document.querySelector('[data-action="confirm-book"]');
+    if(btn&&!S.loading) btn.click();
+  }
+});
+document.addEventListener('input', function(e) {
+  if(e.target.id==='memo-in') S.memo=e.target.value;
+});
+
+async function doAuth(){
+  if(S.loading)return;
+  const u=document.getElementById('a-user')?.value?.trim()||'';
+  const p=document.getElementById('a-pass')?.value?.trim()||'';
+  const n=document.getElementById('a-name')?.value?.trim()||'';
+  S.authUser=u;S.authPass=p;S.authName=n;
+  if(!u||!p){S.authErr='아이디와 비밀번호를 입력해주세요.';render();return;}
+  S.loading=true;render();
+  try{
+    if(S.authTab==='signup'){
+      if(!n){S.authErr='이름을 입력해주세요.';S.loading=false;render();return;}
+      const exists=S.users.find(usr=>usr.id===u);
+      if(exists){S.authErr='이미 존재하는 아이디입니다.';S.loading=false;render();return;}
+      await atCreate('Users',{id:u,name:n,pass:p,role:'user'});
+      await loadAll();
+      S.user={id:u,name:n,role:'user'};S.screen='main';S.authErr='';
+      toast('환영합니다, '+n+'님!');
+    }else{
+      const usr=S.users.find(usr=>usr.id===u);
+      if(!usr||usr.pass!==p){S.authErr='아이디 또는 비밀번호가 맞지 않습니다.';S.loading=false;render();return;}
+      S.user={id:u,name:usr.name,role:usr.role||'user'};S.screen='main';S.authErr='';
+      await loadAll();
+      toast(usr.name+'님, 안녕하세요!');
+    }
+  }catch(err){S.authErr='오류가 발생했습니다. 다시 시도해주세요.';}
+  S.loading=false;render();
 }
 
 loadAll();
